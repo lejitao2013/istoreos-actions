@@ -17,6 +17,7 @@
 #echo 'src-git helloworld https://github.com/fw876/helloworld' >>feeds.conf.default
 #echo 'src-git passwall https://github.com/xiaorouji/openwrt-passwall' >>feeds.conf.default
 
-# echo 'src-git openclash https://github.com/vernesong/OpenClash' >>feeds.conf.default
+# 添加 OpenClash 源码源（当前工作流会把 x86/feeds.conf 放到 feeds.conf）
+echo 'src-git openclash https://github.com/vernesong/OpenClash.git' >> feeds.conf
 # echo 'src-git adguardhome https://github.com/rufengsuixing/luci-app-adguardhome' >>feeds.conf.default
 # echo 'src-git mosdns https://github.com/sbwml/luci-app-mosdns' >>feeds.conf.default

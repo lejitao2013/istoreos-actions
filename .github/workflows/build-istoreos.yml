@@ -1,6 +1,9 @@
 name: Build iStore OS
 
 on:
+  push:
+    branches:
+      - main
   repository_dispatch:
   workflow_dispatch:
     inputs:
@@ -10,6 +13,10 @@ on:
         default: 'false'
   schedule:
    - cron: 0 8 1 * *
+
+permissions:
+  contents: write
+  actions: write
 
 env:
   REPO_URL: https://github.com/istoreos/istoreos
@@ -22,7 +29,7 @@ env:
   UPLOAD_FIRMWARE: true
   UPLOAD_RELEASE: true
   TZ: Asia/Shanghai
-  GITHUB_TOKEN: ${{ secrets.ACCESS_TOKEN }}
+  GITHUB_TOKEN: ${{ secrets.ACCESS_TOKEN != '' && secrets.ACCESS_TOKEN || secrets.GITHUB_TOKEN }}
 
 jobs:
   build:
@@ -38,11 +45,6 @@ jobs:
         
         os:
           - ubuntu-22.04
-        include:
-          - REPO_BRANCH: istoreos-25.12
-            ARCHITECTURE: x86-alpha
-            os: ubuntu-22.04
-
       fail-fast: false
 
     steps:
