@@ -9,7 +9,7 @@ on:
         required: false
         default: 'false'
   schedule:
-   - cron: 0 16 * * *
+   - cron: 0 8 1 * *
 
 env:
   REPO_URL: https://github.com/istoreos/istoreos
@@ -31,7 +31,7 @@ jobs:
       matrix:
         REPO_BRANCH:
           # - main
-          - istoreos-22.03
+          - istoreos-25.12
           # - istoreos-23.05
         ARCHITECTURE:
           - x86
@@ -39,7 +39,7 @@ jobs:
         os:
           - ubuntu-22.04
         include:
-          - REPO_BRANCH: istoreos-23.05
+          - REPO_BRANCH: istoreos-25.12
             ARCHITECTURE: x86-alpha
             os: ubuntu-22.04
 
