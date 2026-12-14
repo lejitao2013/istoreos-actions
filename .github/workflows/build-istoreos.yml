@@ -140,6 +140,7 @@ jobs:
       run: |
         cd openwrt
         make defconfig
+        grep -q '^CONFIG_PACKAGE_luci-app-openclash=y' .config || { echo "ERROR: OpenClash 未被选中"; exit 1; }
         make download -j8
         find dl -size -1024c -exec ls -l {} \;
         find dl -size -1024c -exec rm -f {} \;
