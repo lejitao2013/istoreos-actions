@@ -1,0 +1,98 @@
+#!/bin/sh
+# 首次开机/升级后执行一次：
+# eth0 -> LAN（br-lan），管理地址 192.168.50.1
+# eth1 -> WAN（PPPoE）
+# PPPoE 账号密码未预置；若检测到旧配置中的占位符则清空，真实账号密码会保留。
+
+LAN_IF=eth0
+WAN_IF=eth1
+
+LOG=/tmp/nic-role.log
+log() {
+	echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"
+}
+
+[ -s /etc/board.json ] || /bin/board_detect 2>/dev/null || true
+
+# 首次启动时先让官方脚本生成默认配置，再按固定网口修正。
+if [ ! -s /etc/config/network ]; then
+	/bin/config_generate 2>/dev/null || true
+fi
+
+find_bridge_section() {
+	wanted_name=$1
+	section=""
+
+	while IFS= read -r line; do
+		case "$line" in
+			network.@device\[*\].name=*|network.*.name=*)
+				value=${line#*.name=}
+				value=${value#\'}
+				value=${value%\'}
+				if [ "$value" = "$wanted_name" ]; then
+					section=${line#network.}
+					section=${section%%.name=*}
+				fi
+				;;
+		esac
+	done <<EOF
+$(uci show network 2>/dev/null)
+EOF
+
+	printf '%s' "$section"
+}
+
+if [ -d "/sys/class/net/$LAN_IF" ]; then
+	lan_bridge=$(find_bridge_section br-lan)
+
+	if [ -n "$lan_bridge" ]; then
+		uci -q delete "network.$lan_bridge.ports"
+		uci -q delete "network.$lan_bridge.ifname"
+		uci add_list "network.$lan_bridge.ports=$LAN_IF"
+		uci set network.lan.device='br-lan'
+		uci -q delete network.lan.type
+	else
+		uci set network.lan.device="$LAN_IF"
+		uci -q delete network.lan.type
+	fi
+
+	uci -q delete network.lan.ifname
+	uci set network.lan.proto='static'
+	uci set network.lan.ipaddr='192.168.50.1/24'
+	uci -q delete network.lan.netmask
+	uci set network.lan.ip6assign='60'
+	log "LAN configured: $LAN_IF"
+else
+	log "LAN interface $LAN_IF not found"
+fi
+
+if [ -d "/sys/class/net/$WAN_IF" ]; then
+	uci set network.wan=interface
+	uci set network.wan.device="$WAN_IF"
+	uci -q delete network.wan.type
+	uci -q delete network.wan.ifname
+	uci set network.wan.proto='pppoe'
+	uci set network.wan.ipv6='1'
+
+	# 仅清理官方示例占位账号，不覆盖用户已经填写的真实 PPPoE 凭据。
+	if [ "$(uci -q get network.wan.username)" = "username" ]; then
+		uci -q delete network.wan.username
+	fi
+	if [ "$(uci -q get network.wan.password)" = "password" ]; then
+		uci -q delete network.wan.password
+	fi
+
+	if uci -q get network.wan6.proto >/dev/null 2>&1; then
+		uci set network.wan6.device='@wan'
+		uci set network.wan6.proto='dhcpv6'
+	fi
+
+	log "WAN configured as PPPoE: $WAN_IF"
+else
+	log "WAN interface $WAN_IF not found"
+fi
+
+uci commit network
+log "network configuration committed"
+
+exit 0
