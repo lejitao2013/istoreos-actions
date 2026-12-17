@@ -54,9 +54,31 @@ if [ -f "$ZZZ_DEFAULT_SETTINGS" ]; then
     sed -i "/DISTRIB_DESCRIPTION/c\\sed -i \"s/DISTRIB_DESCRIPTION='[^']*'/DISTRIB_DESCRIPTION='${BUILD_SIGN}'/g\" /etc/openwrt_release" "$ZZZ_DEFAULT_SETTINGS"
 fi
 
-# 启用 OpenClash；其依赖和中文翻译由 OpenClash Makefile/构建系统自动处理
+# ZeroTier 官方软件源只提供 zerotier 守护进程；LuCI 界面使用适配 OpenWrt 25.12 的第三方 JS 版
+ZEROTIER_LUCI_REPO="https://github.com/rabbitrogi/luci-app-zerotier.git"
+ZEROTIER_LUCI_COMMIT="bc9a5ab954256e43d87701e3918736fed82df981"
+ZEROTIER_LUCI_DIR="package/luci-app-zerotier"
+
+if [ ! -f "$ZEROTIER_LUCI_DIR/Makefile" ]; then
+    rm -rf /tmp/luci-app-zerotier-src
+    git init /tmp/luci-app-zerotier-src
+    git -C /tmp/luci-app-zerotier-src remote add origin "$ZEROTIER_LUCI_REPO"
+    git -C /tmp/luci-app-zerotier-src fetch --depth 1 origin "$ZEROTIER_LUCI_COMMIT"
+    git -C /tmp/luci-app-zerotier-src checkout --detach FETCH_HEAD
+    mkdir -p package
+    cp -a /tmp/luci-app-zerotier-src "$ZEROTIER_LUCI_DIR"
+    rm -rf /tmp/luci-app-zerotier-src
+fi
+
+# 启用 OpenClash、ZeroTier、Tailscale；中文翻译由对应 LuCI 包提供
 cat >> .config <<'EOF'
 CONFIG_PACKAGE_luci-app-openclash=y
+CONFIG_PACKAGE_zerotier=y
+CONFIG_PACKAGE_luci-app-zerotier=y
+CONFIG_PACKAGE_luci-i18n-zerotier-zh-cn=y
+CONFIG_PACKAGE_tailscale=y
+CONFIG_PACKAGE_luci-app-tailscale-community=y
+CONFIG_PACKAGE_luci-i18n-tailscale-community-zh-cn=y
 EOF
 
 # 修改主机名字，把 iStore OS 修改你喜欢的就行（不能纯数字或者使用中文）

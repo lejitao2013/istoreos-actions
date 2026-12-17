@@ -137,7 +137,16 @@ jobs:
       run: |
         cd openwrt
         make defconfig
-        grep -q '^CONFIG_PACKAGE_luci-app-openclash=y' .config || { echo "ERROR: OpenClash 未被选中"; exit 1; }
+        for pkg in \
+          luci-app-openclash \
+          zerotier \
+          luci-app-zerotier \
+          luci-i18n-zerotier-zh-cn \
+          tailscale \
+          luci-app-tailscale-community \
+          luci-i18n-tailscale-community-zh-cn; do
+          grep -Eq "^CONFIG_PACKAGE_${pkg}=y$" .config || { echo "ERROR: $pkg 未被选中"; exit 1; }
+        done
         make download -j8
         find dl -size -1024c -exec ls -l {} \;
         find dl -size -1024c -exec rm -f {} \;
@@ -207,6 +216,8 @@ jobs:
         🌳 分支: ${{ matrix.REPO_BRANCH }}
 
         ⏱️ 编译时间: ${RELEASE_TAG}
+
+        🧩 内置插件: OpenClash / ZeroTier / Tailscale
 
         🌐 管理地址: 192.168.50.1
 
