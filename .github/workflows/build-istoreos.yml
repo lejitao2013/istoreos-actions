@@ -152,6 +152,7 @@ jobs:
         echo -e "$(nproc) thread compile"
         make -j$(nproc) || make -j1 || make -j1 V=s
         echo "FILE_DATE=_$(date +"%Y%m%d%H%M")" >> $GITHUB_ENV
+        echo "RELEASE_TAG=$(TZ=Asia/Shanghai date +"%Y.%m.%d-%H.%M")" >> $GITHUB_ENV
         echo "::set-output name=status::success"
 
     - name: 检查磁盘空间
@@ -171,7 +172,21 @@ jobs:
       run: |
         cd openwrt/bin/targets/*/*
         rm -rf packages
+
+        EFI_FILE="istoreos-x86-64-generic-squashfs-combined-efi.img.gz"
+        BIOS_FILE="istoreos-x86-64-generic-squashfs-combined.img.gz"
+        [ -f "$EFI_FILE" ] || { echo "ERROR: 缺少 EFI 固件: $EFI_FILE"; exit 1; }
+        [ -f "$BIOS_FILE" ] || { echo "ERROR: 缺少 BIOS 固件: $BIOS_FILE"; exit 1; }
+
+        RELEASE_ASSETS="$GITHUB_WORKSPACE/release-assets"
+        rm -rf "$RELEASE_ASSETS"
+        mkdir -p "$RELEASE_ASSETS"
+
+        cp "$EFI_FILE" "$RELEASE_ASSETS/istoreos-x86-64-generic-squashfs-combined-efi-${RELEASE_TAG}.img.gz"
+        cp "$BIOS_FILE" "$RELEASE_ASSETS/istoreos-x86-64-generic-squashfs-combined-${RELEASE_TAG}.img.gz"
+
         echo "FIRMWARE=$PWD" >> $GITHUB_ENV
+        echo "RELEASE_ASSETS=$RELEASE_ASSETS" >> $GITHUB_ENV
         echo "::set-output name=status::success"
 
     - name: 上传固件目录
@@ -183,9 +198,9 @@ jobs:
 
     - name: 生成发布标签
       id: tag
-      if: steps.compile.outputs.status == 'success' && env.UPLOAD_RELEASE == 'true' && !cancelled()
+      if: steps.compile.outputs.status == 'success' && steps.organize.outputs.status == 'success' && env.UPLOAD_RELEASE == 'true' && !cancelled()
       run: |
-        echo "::set-output name=release_tag::$(date +"%Y.%m.%d-%H.%M")"
+        echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
         touch release.txt
         echo "
         💻 架构: ${{ matrix.ARCHITECTURE }}
@@ -194,7 +209,7 @@ jobs:
 
         🌳 分支: ${{ matrix.REPO_BRANCH }}
 
-        ⏱️ 编译时间: $(date +"%Y年%m月%d日%H时%M分")
+        ⏱️ 编译时间: ${RELEASE_TAG}
 
         🌐 管理地址: 192.168.50.1
 
@@ -208,8 +223,10 @@ jobs:
       if: steps.tag.outputs.status == 'success' && !cancelled()
       with:
         tag_name: ${{ steps.tag.outputs.release_tag }}
+        name: iStoreOS ${{ steps.tag.outputs.release_tag }}
         body_path: release.txt
-        files: ${{ env.FIRMWARE }}/*
+        files: ${{ env.RELEASE_ASSETS }}/*
+        fail_on_unmatched_files: true
 
     - name: 删除运行记录
       uses: GitRML/delete-workflow-runs@main
