@@ -23,7 +23,7 @@ else
 fi
 
 # 自定义版本号和发行版描述，替换上游旧版本号/LEDE 字样
-BUILD_SIGN="EagleFlight build $(TZ=UTC-8 date '+%Y.%m.%d') @ OpenWrt"
+BUILD_SIGN="EagleFlight build $(TZ=UTC-8 date '+%Y.%m.%d') @ istoreOS"
 echo "BUILD_SIGN=${BUILD_SIGN}"
 
 # 构建期直接修改 base-files 模板；VERSION_SED 只替换 %D/%V/%R 等占位符，不会覆盖这里的字面量
