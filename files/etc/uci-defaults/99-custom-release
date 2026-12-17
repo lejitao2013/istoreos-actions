@@ -1,0 +1,12 @@
+#!/bin/sh
+# 首次开机/升级后执行一次：固定 LuCI 与系统版本显示。
+# BUILD_SIGN 由 diy-part2.sh 在编译时替换。
+
+BUILD_SIGN='__EAGLE_FLIGHT_BUILD_SIGN__'
+
+[ -r /etc/openwrt_release ] || exit 0
+
+sed -i "s|^DISTRIB_REVISION=.*|DISTRIB_REVISION='${BUILD_SIGN}'|" /etc/openwrt_release
+sed -i "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION='${BUILD_SIGN}'|" /etc/openwrt_release
+
+exit 0

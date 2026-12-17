@@ -22,6 +22,38 @@ else
     exit 1
 fi
 
+# 自定义版本号和发行版描述，替换上游旧版本号/LEDE 字样
+BUILD_SIGN="EagleFlight build $(TZ=UTC-8 date '+%Y.%m.%d') @ OpenWrt"
+echo "BUILD_SIGN=${BUILD_SIGN}"
+
+# 构建期直接修改 base-files 模板；VERSION_SED 只替换 %D/%V/%R 等占位符，不会覆盖这里的字面量
+if [ -f package/base-files/files/etc/openwrt_release ]; then
+    sed -i "s|^DISTRIB_REVISION=.*|DISTRIB_REVISION='${BUILD_SIGN}'|" package/base-files/files/etc/openwrt_release
+    sed -i "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION='${BUILD_SIGN}'|" package/base-files/files/etc/openwrt_release
+fi
+
+# SSH 登录横幅中的版本行也同步显示自定义名称
+if [ -f package/base-files/files/etc/banner ]; then
+    sed -i "s|^ %D %V, %C$| ${BUILD_SIGN}|" package/base-files/files/etc/banner
+fi
+
+# 首次开机脚本兜底：防止 iStoreOS/Lean 初始化脚本重新生成旧版本信息
+CUSTOM_RELEASE_SCRIPT="files/etc/uci-defaults/99-custom-release"
+if [ -f "$CUSTOM_RELEASE_SCRIPT" ]; then
+    sed -i "s|__EAGLE_FLIGHT_BUILD_SIGN__|${BUILD_SIGN}|g" "$CUSTOM_RELEASE_SCRIPT"
+    chmod +x "$CUSTOM_RELEASE_SCRIPT"
+else
+    echo "ERROR: $CUSTOM_RELEASE_SCRIPT 不存在" >&2
+    exit 1
+fi
+
+# 兼容旧版 Lean default-settings：若存在，则把其中的版本改写命令替换为自定义 BUILD_SIGN
+ZZZ_DEFAULT_SETTINGS="package/lean/default-settings/files/zzz-default-settings"
+if [ -f "$ZZZ_DEFAULT_SETTINGS" ]; then
+    sed -i "/DISTRIB_REVISION/c\\sed -i \"s/DISTRIB_REVISION='[^']*'/DISTRIB_REVISION='${BUILD_SIGN}'/g\" /etc/openwrt_release" "$ZZZ_DEFAULT_SETTINGS"
+    sed -i "/DISTRIB_DESCRIPTION/c\\sed -i \"s/DISTRIB_DESCRIPTION='[^']*'/DISTRIB_DESCRIPTION='${BUILD_SIGN}'/g\" /etc/openwrt_release" "$ZZZ_DEFAULT_SETTINGS"
+fi
+
 # 启用 OpenClash；其依赖和中文翻译由 OpenClash Makefile/构建系统自动处理
 cat >> .config <<'EOF'
 CONFIG_PACKAGE_luci-app-openclash=y
