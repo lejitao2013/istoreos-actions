@@ -70,6 +70,11 @@ if [ ! -f "$ZEROTIER_LUCI_DIR/Makefile" ]; then
     rm -rf /tmp/luci-app-zerotier-src
 fi
 
+# 取消易有云文件管理器（LinkEase）；保留 quickstart、unishare 等其他组件
+./scripts/config --disable CONFIG_PACKAGE_linkease
+./scripts/config --disable CONFIG_PACKAGE_luci-app-linkease
+./scripts/config --disable CONFIG_PACKAGE_luci-i18n-linkease-zh-cn
+
 # 启用 OpenClash、ZeroTier、Tailscale；中文翻译由对应 LuCI 包提供
 cat >> .config <<'EOF'
 CONFIG_PACKAGE_luci-app-openclash=y
