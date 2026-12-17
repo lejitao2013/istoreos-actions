@@ -1,0 +1,9 @@
+#!/bin/sh
+
+# 仅修改首页/系统信息中展示的型号名称，不修改 board_name、DMI 或硬件识别。
+custom_model() {
+	mkdir -p /tmp/sysinfo
+	printf '%s\n' '铭凡—U820' > /tmp/sysinfo/model
+}
+
+boot_hook_add preinit_main custom_model
