@@ -153,6 +153,10 @@ jobs:
           luci-i18n-linkease-zh-cn; do
           grep -Eq "^CONFIG_PACKAGE_${pkg}=y$" .config && { echo "ERROR: $pkg 不应被选中"; exit 1; }
         done
+        grep -q '^PKG_VERSION:=2\.2$' feeds/third_party/luci-app-zerotier/Makefile || {
+          echo "ERROR: ZeroTier LuCI 仍为旧 feed 版本，未完成源码替换"
+          exit 1
+        }
         make download -j8
         find dl -size -1024c -exec ls -l {} \;
         find dl -size -1024c -exec rm -f {} \;

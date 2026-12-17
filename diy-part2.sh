@@ -54,20 +54,35 @@ if [ -f "$ZZZ_DEFAULT_SETTINGS" ]; then
     sed -i "/DISTRIB_DESCRIPTION/c\\sed -i \"s/DISTRIB_DESCRIPTION='[^']*'/DISTRIB_DESCRIPTION='${BUILD_SIGN}'/g\" /etc/openwrt_release" "$ZZZ_DEFAULT_SETTINGS"
 fi
 
-# ZeroTier 官方软件源只提供 zerotier 守护进程；LuCI 界面使用适配 OpenWrt 25.12 的第三方 JS 版
+# ZeroTier 守护进程来自官方源；LuCI 界面使用适配 OpenWrt 25.12/APK 的第三方 JS 版。
+# linkease/istore-packages 中的旧包把 "1.3.0-1" 写入 PKG_VERSION，APK 打包会报
+# "package version is invalid"。feeds install 后同名 feed 包优先级高于 package/ 下的
+# 直接包，因此这里删除旧 feed 目录并整体替换，避免旧 Lua 文件残留。
 ZEROTIER_LUCI_REPO="https://github.com/rabbitrogi/luci-app-zerotier.git"
 ZEROTIER_LUCI_COMMIT="bc9a5ab954256e43d87701e3918736fed82df981"
-ZEROTIER_LUCI_DIR="package/luci-app-zerotier"
+ZEROTIER_LUCI_FEED_DIR="feeds/third_party/luci-app-zerotier"
+ZEROTIER_LUCI_DIRECT_DIR="package/luci-app-zerotier"
 
-if [ ! -f "$ZEROTIER_LUCI_DIR/Makefile" ]; then
-    rm -rf /tmp/luci-app-zerotier-src
-    git init /tmp/luci-app-zerotier-src
-    git -C /tmp/luci-app-zerotier-src remote add origin "$ZEROTIER_LUCI_REPO"
-    git -C /tmp/luci-app-zerotier-src fetch --depth 1 origin "$ZEROTIER_LUCI_COMMIT"
-    git -C /tmp/luci-app-zerotier-src checkout --detach FETCH_HEAD
-    mkdir -p package
-    cp -a /tmp/luci-app-zerotier-src "$ZEROTIER_LUCI_DIR"
-    rm -rf /tmp/luci-app-zerotier-src
+rm -rf /tmp/luci-app-zerotier-src
+git init /tmp/luci-app-zerotier-src
+git -C /tmp/luci-app-zerotier-src remote add origin "$ZEROTIER_LUCI_REPO"
+git -C /tmp/luci-app-zerotier-src fetch --depth 1 origin "$ZEROTIER_LUCI_COMMIT"
+git -C /tmp/luci-app-zerotier-src checkout --detach FETCH_HEAD
+
+rm -rf "$ZEROTIER_LUCI_FEED_DIR" "$ZEROTIER_LUCI_DIRECT_DIR"
+mkdir -p "$(dirname "$ZEROTIER_LUCI_FEED_DIR")"
+cp -a /tmp/luci-app-zerotier-src "$ZEROTIER_LUCI_FEED_DIR"
+rm -rf /tmp/luci-app-zerotier-src
+
+# feeds install 已创建 package/feeds/third_party/luci-app-zerotier 符号链接；
+# 若当前工作流顺序变化导致链接缺失，则重新安装该 feed 包。
+if [ ! -e "package/feeds/third_party/luci-app-zerotier/Makefile" ]; then
+    ./scripts/feeds install -p third_party luci-app-zerotier
+fi
+
+if ! grep -q '^PKG_VERSION:=2\.2$' "$ZEROTIER_LUCI_FEED_DIR/Makefile"; then
+    echo "ERROR: ZeroTier LuCI 源码替换失败，未找到预期的 PKG_VERSION=2.2" >&2
+    exit 1
 fi
 
 # 取消易有云文件管理器（LinkEase）；保留 quickstart、unishare 等其他组件
