@@ -144,7 +144,11 @@ jobs:
           luci-i18n-zerotier-zh-cn \
           tailscale \
           luci-app-tailscale-community \
-          luci-i18n-tailscale-community-zh-cn; do
+          luci-i18n-tailscale-community-zh-cn \
+          appfilter \
+          kmod-oaf \
+          luci-app-oaf \
+          luci-i18n-oaf-zh-cn; do
           grep -Eq "^CONFIG_PACKAGE_${pkg}=y$" .config || { echo "ERROR: $pkg 未被选中"; exit 1; }
         done
         for pkg in \
