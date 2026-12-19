@@ -148,7 +148,10 @@ jobs:
           appfilter \
           kmod-oaf \
           luci-app-oaf \
-          luci-i18n-oaf-zh-cn; do
+          luci-i18n-oaf-zh-cn \
+          sing-box \
+          luci-app-singgate \
+          luci-i18n-singgate-zh-cn; do
           grep -Eq "^CONFIG_PACKAGE_${pkg}=y$" .config || { echo "ERROR: $pkg 未被选中"; exit 1; }
         done
         for pkg in \

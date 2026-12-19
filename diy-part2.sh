@@ -103,6 +103,9 @@ CONFIG_PACKAGE_appfilter=y
 CONFIG_PACKAGE_kmod-oaf=y
 CONFIG_PACKAGE_luci-app-oaf=y
 CONFIG_PACKAGE_luci-i18n-oaf-zh-cn=y
+CONFIG_PACKAGE_sing-box=y
+CONFIG_PACKAGE_luci-app-singgate=y
+CONFIG_PACKAGE_luci-i18n-singgate-zh-cn=y
 EOF
 
 # 修改主机名字，把 iStore OS 修改你喜欢的就行（不能纯数字或者使用中文）
