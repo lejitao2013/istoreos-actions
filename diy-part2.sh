@@ -32,6 +32,21 @@ if [ -f package/base-files/files/etc/openwrt_release ]; then
     sed -i "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION='${BUILD_SIGN}'|" package/base-files/files/etc/openwrt_release
 fi
 
+# LuCI「系统」页的固件版本来自 ubus system board 的 release.description，
+# procd 从 /usr/lib/os-release 读取 OPENWRT_RELEASE，因此这里必须同步改写该模板，
+# 否则页面仍显示上游 iStoreOS 版本串。
+OS_RELEASE_TPL="package/base-files/files/usr/lib/os-release"
+if [ -f "$OS_RELEASE_TPL" ]; then
+    sed -i "s|^PRETTY_NAME=.*|PRETTY_NAME=\"${BUILD_SIGN}\"|" "$OS_RELEASE_TPL"
+    sed -i "s|^OPENWRT_RELEASE=.*|OPENWRT_RELEASE=\"${BUILD_SIGN}\"|" "$OS_RELEASE_TPL"
+    if ! grep -qF "${BUILD_SIGN}" "$OS_RELEASE_TPL"; then
+        echo "ERROR: os-release 版本标识写入失败" >&2
+        exit 1
+    fi
+else
+    echo "WARN: $OS_RELEASE_TPL 不存在，跳过构建期 os-release 改写" >&2
+fi
+
 # SSH 登录横幅中的版本行也同步显示自定义名称
 if [ -f package/base-files/files/etc/banner ]; then
     sed -i "s|^ %D %V, %C$| ${BUILD_SIGN}|" package/base-files/files/etc/banner

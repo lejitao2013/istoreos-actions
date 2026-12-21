@@ -9,4 +9,20 @@ BUILD_SIGN='__EAGLE_FLIGHT_BUILD_SIGN__'
 sed -i "s|^DISTRIB_REVISION=.*|DISTRIB_REVISION='${BUILD_SIGN}'|" /etc/openwrt_release
 sed -i "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION='${BUILD_SIGN}'|" /etc/openwrt_release
 
+# LuCI「系统」页的「固件版本」取自 ubus system board 的 release.description，
+# procd 从 /usr/lib/os-release 读取 OPENWRT_RELEASE 作为该字段（procd system.c），
+# 而不是 /etc/openwrt_release；只改 /etc/openwrt_release 时页面仍显示上游版本串。
+# 这里只改写 PRETTY_NAME 与 OPENWRT_RELEASE，保留 ID/VERSION/VERSION_ID/BUILD_ID，
+# 避免影响 iStore 的版本比较与升级判断。
+if [ -f /usr/lib/os-release ]; then
+	sed -i "s|^PRETTY_NAME=.*|PRETTY_NAME=\"${BUILD_SIGN}\"|" /usr/lib/os-release
+	sed -i "s|^OPENWRT_RELEASE=.*|OPENWRT_RELEASE=\"${BUILD_SIGN}\"|" /usr/lib/os-release
+fi
+
+# /etc/os-release 若是独立文件（不是指向 /usr/lib/os-release 的符号链接）也一并处理；
+# 对符号链接执行 sed -i 会把链接替换成普通文件，因此显式跳过。
+if [ -f /etc/os-release ] && [ ! -L /etc/os-release ]; then
+	sed -i "s|^PRETTY_NAME=.*|PRETTY_NAME=\"${BUILD_SIGN}\"|" /etc/os-release
+fi
+
 exit 0
